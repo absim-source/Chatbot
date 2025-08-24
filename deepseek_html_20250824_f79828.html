@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stimulus Chatbot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .chat-container {
+            width: 100%;
+            max-width: 400px;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 600px;
+        }
+        
+        .chat-header {
+            background: #9370db;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .message {
+            max-width: 80%;
+            padding: 12px 15px;
+            border-radius: 18px;
+            line-height: 1.4;
+            position: relative;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .user-message {
+            align-self: flex-end;
+            background: #9370db;
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+        
+        .bot-message {
+            align-self: flex-start;
+            background-color: #f0e6ff;
+            color: #6a5acd;
+            border-bottom-left-radius: 5px;
+        }
+        
+        .message-link {
+            color: #7b68ee;
+            text-decoration: underline;
+            font-weight: 500;
+        }
+        
+        .chat-input {
+            display: flex;
+            padding: 15px;
+            border-top: 1px solid #e0e0e0;
+            background-color: white;
+        }
+        
+        .chat-input input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 25px;
+            outline: none;
+            font-size: 14px;
+        }
+        
+        .chat-input button {
+            margin-left: 10px;
+            background: #9370db;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background-color 0.2s;
+        }
+        
+        .chat-input button:hover {
+            background: #7b68ee;
+        }
+        
+        .chat-input button svg {
+            width: 20px;
+            height: 20px;
+            fill: white;
+        }
+        
+        .typing-indicator {
+            display: none;
+            align-self: flex-start;
+            background-color: #f0e6ff;
+            color: #7b68ee;
+            padding: 12px 18px;
+            border-radius: 18px;
+            border-bottom-left-radius: 5px;
+            font-style: italic;
+        }
+        
+        .suggested-questions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 10px 20px;
+            background-color: #f8f9fa;
+            border-top: 1px solid #e0e0e0;
+        }
+        
+        .suggested-question {
+            background: #e6e6fa;
+            color: #9370db;
+            padding: 8px 12px;
+            border-radius: 16px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .suggested-question:hover {
+            background: #d8bfd8;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h2>Stimulus Assistant</h2>
+        </div>
+        
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot-message">
+                Hello! I'm here to help you learn more about Stimulus. How can I assist you today?
+            </div>
+        </div>
+        
+        <div class="suggested-questions">
+            <div class="suggested-question" data-question="What is Stimulus?">What is Stimulus?</div>
+            <div class="suggested-question" data-question="How do I contact you?">How do I contact you?</div>
+            <div class="suggested-question" data-question="What services do you offer?">Services offered</div>
+        </div>
+        
+        <div class="typing-indicator" id="typingIndicator">
+            Bot is typing...
+        </div>
+        
+        <div class="chat-input">
+            <input type="text" id="userInput" placeholder="Type your message here...">
+            <button id="sendButton">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+                    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const chatMessages = document.getElementById('chatMessages');
+            const userInput = document.getElementById('userInput');
+            const sendButton = document.getElementById('sendButton');
+            const typingIndicator = document.getElementById('typingIndicator');
+            
+            // Predefined questions and answers
+            const responses = {
+                "what is stimulus": "STIMULUS is a forward-thinking consulting firm helping businesses grow and hire smarter. Led by industry expert Ms. Anusha K, they specialize in Business Consulting, Job Recruitment, and Business Advisory services. For more information, visit our website: <a class='message-link' href='https://stimulus.org.in/' target='_blank'>https://stimulus.org.in/</a>",
+                "how do i contact you": "You can contact us by visiting our website: <a class='message-link' href='https://stimulus.org.in/contact' target='_blank'>https://stimulus.org.in/contact</a>",
+                "contact": "You can contact us by visiting our website: <a class='message-link' href='https://stimulus.org.in/contact' target='_blank'>https://stimulus.org.in/contact</a>",
+                "what services do you offer": "Stimulus offers business consulting services, business advisory services, and job recruitment services. For more details, visit our services page: <a class='message-link' href='https://stimulus.org.in/services' target='_blank'>https://stimulus.org.in/services</a>",
+                "services": "Stimulus offers business consulting services, business advisory services, and job recruitment services. For more details, visit our services page: <a class='message-link' href='https://stimulus.org.in/services' target='_blank'>https://stimulus.org.in/services</a>",
+                "who can participate": "Our programs are primarily designed for high school students, but we also have some initiatives for college freshmen. Specific eligibility criteria may vary by program.",
+                "is there any fee": "Many of our programs are free or offered at minimal cost to ensure accessibility. Some specialized programs may have fees, but we often provide scholarships based on need and merit.",
+                "hello": "Hello! How can I help you today?",
+                "hi": "Hi there! What would you like to know about Stimulus?",
+                "thanks": "You're welcome! Is there anything else I can help you with?",
+                "thank you": "You're welcome! Is there anything else I can help you with?"
+            };
+            
+            // Suggested questions elements
+            const suggestedQuestions = document.querySelectorAll('.suggested-question');
+            
+            // Function to add a message to the chat
+            function addMessage(text, isUser, isHTML = false) {
+                const messageDiv = document.createElement('div');
+                messageDiv.classList.add('message');
+                messageDiv.classList.add(isUser ? 'user-message' : 'bot-message');
+                
+                if (isHTML) {
+                    messageDiv.innerHTML = text;
+                } else {
+                    messageDiv.textContent = text;
+                }
+                
+                chatMessages.appendChild(messageDiv);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+            
+            // Function to show typing indicator
+            function showTypingIndicator() {
+                typingIndicator.style.display = 'block';
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+            
+            // Function to hide typing indicator
+            function hideTypingIndicator() {
+                typingIndicator.style.display = 'none';
+            }
+            
+            // Function to process user input and generate response
+            function processInput(input) {
+                if (!input.trim()) return null;
+                
+                addMessage(input, true);
+                userInput.value = '';
+                
+                // Convert to lowercase and remove extra spaces for matching
+                const processedInput = input.toLowerCase().trim();
+                
+                showTypingIndicator();
+                
+                // Simulate typing delay
+                setTimeout(() => {
+                    hideTypingIndicator();
+                    
+                    let response = "I'm sorry, I don't understand that question. Please try asking something else about Stimulus.";
+                    let isHTML = false;
+                    
+                    // Check for exact or partial matches
+                    for (const [question, answer] of Object.entries(responses)) {
+                        if (processedInput.includes(question)) {
+                            response = answer;
+                            // Check if this response contains HTML
+                            if (response.includes('<a ')) {
+                                isHTML = true;
+                            }
+                            break;
+                        }
+                    }
+                    
+                    addMessage(response, false, isHTML);
+                }, 1000);
+            }
+            
+            // Event listener for send button
+            sendButton.addEventListener('click', function() {
+                const inputText = userInput.value;
+                processInput(inputText);
+            });
+            
+            // Event listener for Enter key
+            userInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    const inputText = userInput.value;
+                    processInput(inputText);
+                }
+            });
+            
+            // Event listeners for suggested questions
+            suggestedQuestions.forEach(question => {
+                question.addEventListener('click', function() {
+                    const questionText = this.getAttribute('data-question');
+                    userInput.value = questionText;
+                    processInput(questionText);
+                });
+            });
+        });
+    </script>
+</body>
+</html>
